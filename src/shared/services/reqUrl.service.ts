@@ -31,3 +31,15 @@ export const resetPasswordURL = (token: string) =>
  * Endpoint: http://localhost:3000/api/profile/onboard
  */
 export const onboardingURL = () => `${API_BASE_URL}/profile/onboard`;
+
+/**
+ * Generates the OTP Verification URL.
+ * Endpoint: http://localhost:3000/api/auth/verify-otp
+ */
+export const verifyOTPURL = () => `${API_BASE_URL}/auth/verify-otp`;
+
+/**
+ * Generates the Resend OTP URL.
+ * Endpoint: http://localhost:3000/api/auth/resend-otp
+ */
+export const resendOTPURL = () => `${API_BASE_URL}/auth/resend-otp`;

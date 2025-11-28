@@ -63,7 +63,7 @@ const ResetPassword = () => {
 
       if (response.status === 200) {
         toast({ title: "Success", description: "Password reset completed." });
-        navigate("/reset-success"); 
+        navigate("/reset-success/guest"); 
       }
     } catch (error) {
       console.error("Reset Password Error:", error);

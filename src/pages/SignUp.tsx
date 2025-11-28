@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useToast } from '@/hooks/use-toast'; 
 import { signupURL } from '@/shared/services/reqUrl.service'; 
@@ -26,8 +26,8 @@ const signupSchema = z.object({
     .min(8, "Password must be at least 8 characters")
     .regex(/[A-Z]/, "Must contain an uppercase letter")
     .regex(/[0-9]/, "Must contain a number"),
-  agreeToTerms: z.literal(true, {
-    errorMap: () => ({ message: "You must agree to the terms and conditions" }),
+  agreeToTerms: z.boolean().refine(val => val === true, {
+    message: "You must agree to the terms and conditions",
   }),
 });
 
@@ -48,6 +48,10 @@ const SignUp = () => {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { type } = useParams<{ type?: string }>();
+
+  const effectiveType = type || "guest";
+  const normalizedRole = effectiveType === "subscriber" ? "subscriber" : "investor"; // guest & investor treated the same
 
   const {
     register,
@@ -69,30 +73,63 @@ const SignUp = () => {
 
   const onSubmit = async (data: SignupFormValues) => {
     try {
-      // The API requires the 'role' field, so we default it here.
       const response = await axios.post(signupURL(), {
-        name: data.name,
         email: data.email,
-        phone: data.countryCode + data.phone,
         password: data.password,
-        role: 'investor', // Default role for non-dynamic path
+        name: data.name,
+        phone: data.countryCode + data.phone,
+        role: normalizedRole,
       });
 
       if (response.status === 201 || response.status === 200) {
-        toast({
-          title: "Registration Successful",
-          description: "Your account has been created. Please sign in.",
-        });
-        navigate("/login");
+        const responseData = response.data;
+        
+        if (responseData.requiresVerification) {
+          // Handle case where user needs verification
+          toast({
+            title: responseData.message || "Registration Successful",
+            description: responseData.otp 
+              ? `Your verification code is: ${responseData.otp}` 
+              : "Please check your email for the verification code.",
+          });
+          
+          // Store email for OTP verification and redirect with trigger
+          localStorage.setItem('pendingVerificationEmail', data.email);
+          navigate(`/login/${effectiveType}?verifyOTP=true`);
+        } else {
+          // Handle regular successful signup
+          toast({
+            title: "Registration Successful",
+            description: "Your account has been created successfully.",
+          });
+          navigate(`/login/${effectiveType}`);
+        }
       }
     } catch (error) {
       console.error("Signup Error:", error);
-      const errorMessage = axios.isAxiosError(error) 
-        ? error.response?.data?.message || "Registration failed. Please check your details."
-        : "An unexpected error occurred.";
-
+      
+      let errorMessage = "Registration failed. Please try again.";
+      if (axios.isAxiosError(error) && error.response?.data) {
+        const errorData = error.response.data;
+        
+        // Handle specific error cases
+        if (errorData.message === "USER_EXISTS_OTP_RESENT") {
+          toast({
+            title: "Account Already Exists",
+            description: errorData.message || "A new verification code has been sent to your email.",
+          });
+          
+          // Store email for OTP verification and redirect
+          localStorage.setItem('pendingVerificationEmail', data.email);
+          navigate(`/login/${effectiveType}?verifyOTP=true`);
+          return;
+        }
+        
+        errorMessage = errorData.message || errorMessage;
+      }
+      
       toast({
-        title: "Signup Failed",
+        title: "Registration Failed",
         description: errorMessage,
         variant: "destructive",
       });
@@ -195,7 +232,7 @@ const SignUp = () => {
               <Checkbox
                 id="terms"
                 checked={agreeToTerms}
-                onCheckedChange={(checked) => setValue("agreeToTerms", checked as boolean, { shouldValidate: true })}
+                onCheckedChange={(checked) => setValue("agreeToTerms", checked === true, { shouldValidate: true })}
                 className="mt-0.5"
               />
               <Label htmlFor="terms" className="text-sm leading-5 text-gray-200">
@@ -216,12 +253,21 @@ const SignUp = () => {
             </Button>
           </form>
           <div className="mt-6 text-center">
-            <p className="text-gray-200 max-md:text-sm">
-              Already have an account?{" "}
-              <Link to="/login" className="font-medium text-white hover:text-gray-200">
-                Sign in
-              </Link>
-            </p>
+            {type === 'investor' ? (
+              <p className="text-gray-200 max-md:text-sm">
+                Already have an account?{" "}
+                <Link to="/login/investor" className="font-medium text-white hover:text-gray-200">
+                  Sign in
+                </Link>
+              </p>
+            ) : (
+              <p className="text-gray-200 max-md:text-sm">
+                Already have an account?{" "}
+                <Link to="/login/lender" className="font-medium text-white hover:text-gray-200">
+                  Sign in
+                </Link>
+              </p>
+            )}
             <p className="text-xs mt-4 text-gray-300">
               Your information is kept secure and never shared without consent.
             </p>

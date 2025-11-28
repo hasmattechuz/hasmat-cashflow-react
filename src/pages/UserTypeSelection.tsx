@@ -8,8 +8,7 @@ import realEstateBg from "@/assets/real-estate-bg.jpg";
 const UserTypeSelection = () => {
   const navigate = useNavigate();
 
-  const handleSelection = (userType: 'investor' | 'subscriber') => {
-    // Navigating to the single, dynamic signup page
+  const handleSelection = (userType: 'investor' | 'subscriber' | 'guest') => {
     navigate(`/signup/${userType}`);
   };
 

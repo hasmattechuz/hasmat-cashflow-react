@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Mail, CheckCircle } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
 import { forgotPasswordURL } from '@/shared/services/reqUrl.service';
@@ -25,6 +25,9 @@ const ForgotPassword = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { type } = useParams<{ type?: string }>();
+
+  const effectiveType = type || "guest";
 
   const {
     register,
@@ -116,7 +119,7 @@ const ForgotPassword = () => {
 
             <div className="text-center">
               <Link 
-                to="/login" 
+                to={`/login/${effectiveType}`} 
                 className="inline-flex items-center text-sm text-white hover:text-gray-200 font-medium"
               >
                 <ArrowLeft className="w-4 h-4 mr-1" />
@@ -171,7 +174,7 @@ const ForgotPassword = () => {
           
           <div className="mt-6 text-center">
             <Link 
-              to="/login" 
+              to={`/login/${effectiveType}`} 
               className="inline-flex items-center text-sm text-white hover:text-gray-200 font-medium"
             >
               <ArrowLeft className="w-4 h-4 mr-1" />

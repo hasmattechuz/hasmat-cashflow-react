@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useToast } from '@/hooks/use-toast'; 
 import { loginURL } from '@/shared/services/reqUrl.service'; 
+import OTPVerificationDialog from '@/components/OTPVerificationDialog';
 import loginBg from "@/assets/login-bg.jpg";
 
 // --- Zod Schema ---
@@ -23,8 +24,53 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const [showOTPDialog, setShowOTPDialog] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState('');
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { type } = useParams<{ type?: string }>();
+  const [searchParams] = useSearchParams();
+
+  const effectiveType = type || "guest";
+  const verifyOTP = searchParams.get('verifyOTP') === 'true';
+
+  // Check for OTP verification trigger on component mount
+  useEffect(() => {
+    if (verifyOTP) {
+      const pendingEmail = localStorage.getItem('pendingVerificationEmail');
+      if (pendingEmail) {
+        setPendingEmail(pendingEmail);
+        setShowOTPDialog(true);
+        // Clear the URL parameter
+        navigate(`/login/${effectiveType}`, { replace: true });
+      }
+    }
+  }, [verifyOTP, effectiveType, navigate]);
+
+  // Check if user is already logged in and active
+  useEffect(() => {
+    const token = localStorage.getItem('authToken');
+    const userDetails = localStorage.getItem('userDetails');
+    
+    if (token && userDetails) {
+      // User is already logged in, redirect to dashboard
+      navigate(`/properties/${effectiveType}`, { replace: true });
+    }
+  }, [effectiveType, navigate]);
+
+  // Handle OTP verification success
+  const handleOTPSuccess = (token: string, userDetails: any) => {
+    // Clear pending email from localStorage
+    localStorage.removeItem('pendingVerificationEmail');
+    
+    // Store auth data and user role
+    localStorage.setItem('authToken', token);
+    localStorage.setItem('userDetails', JSON.stringify(userDetails));
+    localStorage.setItem('userRole', userDetails.role || effectiveType);
+    
+    // Navigate to dashboard
+    navigate(`/properties/${effectiveType}`);
+  };
 
   const {
     register,
@@ -53,21 +99,51 @@ const Login = () => {
         // **In a real app, save token and user data to context/local storage here**
         localStorage.setItem('authToken', token);
         localStorage.setItem('userDetails', JSON.stringify(loginDetail));
+        const roleToStore = loginDetail.role || effectiveType;
+        localStorage.setItem('userRole', roleToStore);
         
         toast({
           title: "Login Successful",
           description: "Welcome back to Cashflow Property Club!",
         });
         
-        // Navigate to the general dashboard page
-        navigate("/properties"); 
+        // Navigate to the role-based dashboard page
+        navigate(`/properties/${effectiveType}`); 
       }
     } catch (error) {
       console.error("Login Error:", error);
       
       let errorMessage = "Invalid credentials. Please try again.";
-      if (axios.isAxiosError(error) && error.response?.data?.message) {
-        errorMessage = error.response.data.message;
+      if (axios.isAxiosError(error) && error.response?.data) {
+        const errorData = error.response.data;
+        
+        // Check if the error is due to inactive user
+        if (errorData.message === "USER_INACTIVE_VERIFY_CODE_SENT") {
+          // Show OTP dialog for inactive user
+          setPendingEmail(data.email);
+          setShowOTPDialog(true);
+          
+          // Show OTP in development mode (remove this in production)
+          if (errorData.otp) {
+            toast({
+              title: "Account Not Verified",
+              description: `Your verification code is: ${errorData.otp}`,
+            });
+          } else {
+            toast({
+              title: "Account Not Verified",
+              description: "Please check your email for the verification code.",
+            });
+          }
+          return; // Don't show the error toast
+        }
+        
+        // Handle other specific errors
+        if (errorData.message === "USER_ALREADY_ACTIVE") {
+          errorMessage = "Your account is already active. Please login normally.";
+        } else {
+          errorMessage = errorData.message || errorMessage;
+        }
       }
       
       toast({
@@ -134,7 +210,7 @@ const Login = () => {
             
             <div className="flex items-center justify-between">
               <Link 
-                to="/forgot-password" 
+                to={`/forgot-password/${effectiveType}`} 
                 className="text-sm text-white hover:text-gray-200 font-medium"
               >
                 Forgot password?
@@ -149,13 +225,21 @@ const Login = () => {
           <div className="mt-6 text-center">
             <p className="text-gray-200 max-md:text-sm">
               Don't have an account?{" "}
-              <Link to="/signup" className="text-white hover:text-gray-200 font-medium">
+              <Link to={`/signup/${effectiveType}`} className="text-white hover:text-gray-200 font-medium">
                 Sign up
               </Link>
             </p>
           </div>
         </CardContent>
       </Card>
+      
+      {/* OTP Verification Dialog */}
+      <OTPVerificationDialog
+        isOpen={showOTPDialog}
+        onClose={() => setShowOTPDialog(false)}
+        email={pendingEmail}
+        onSuccess={handleOTPSuccess}
+      />
     </div>
   );
 };
