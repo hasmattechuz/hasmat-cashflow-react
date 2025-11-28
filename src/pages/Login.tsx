@@ -1,4 +1,3 @@
-// src/pages/Login.tsx (Final with API)
 import { useState } from "react";
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -10,8 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
-import { useToast } from '@/hooks/use-toast'; // Assuming you have useToast
-import { loginURL } from '@/shared/services/reqUrl.service'; // Non-role-based URL
+import { useToast } from '@/hooks/use-toast'; 
+import { loginURL } from '@/shared/services/reqUrl.service'; 
 import loginBg from "@/assets/login-bg.jpg";
 
 // --- Zod Schema ---
@@ -48,26 +47,29 @@ const Login = () => {
       });
 
       if (response.status === 200) {
-        // Assume API returns { token: string, user: { ... } }
-        const { token, user } = response.data;
+        // Successful login: Extract token and user details
+        const { token, loginDetail } = response.data;
         
         // **In a real app, save token and user data to context/local storage here**
         localStorage.setItem('authToken', token);
+        localStorage.setItem('userDetails', JSON.stringify(loginDetail));
         
         toast({
           title: "Login Successful",
           description: "Welcome back to Cashflow Property Club!",
         });
         
-        // Navigate to a general dashboard/properties page
+        // Navigate to the general dashboard page
         navigate("/properties"); 
       }
     } catch (error) {
       console.error("Login Error:", error);
-      const errorMessage = axios.isAxiosError(error) 
-        ? error.response?.data?.message || "Invalid credentials. Please try again."
-        : "An unexpected error occurred during login.";
-
+      
+      let errorMessage = "Invalid credentials. Please try again.";
+      if (axios.isAxiosError(error) && error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      }
+      
       toast({
         title: "Login Failed",
         description: errorMessage,

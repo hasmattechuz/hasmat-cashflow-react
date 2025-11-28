@@ -1,4 +1,3 @@
-// src/pages/SignUp.tsx (Final with API)
 import { useState } from "react";
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -12,8 +11,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
-import { useToast } from '@/hooks/use-toast'; // Assuming you have useToast
-import { signupURL } from '@/shared/services/reqUrl.service'; // Non-role-based URL
+import { useToast } from '@/hooks/use-toast'; 
+import { signupURL } from '@/shared/services/reqUrl.service'; 
 import signupBg from "@/assets/signup-bg.jpg"; // Ensure this path is correct
 
 // --- Zod Schema ---
@@ -70,12 +69,13 @@ const SignUp = () => {
 
   const onSubmit = async (data: SignupFormValues) => {
     try {
-      // API call to the unified signup endpoint
+      // The API requires the 'role' field, so we default it here.
       const response = await axios.post(signupURL(), {
         name: data.name,
         email: data.email,
-        phone: data.countryCode + data.phone, // Combine country code and phone
+        phone: data.countryCode + data.phone,
         password: data.password,
+        role: 'investor', // Default role for non-dynamic path
       });
 
       if (response.status === 201 || response.status === 200) {
@@ -232,4 +232,4 @@ const SignUp = () => {
   );
 };
 
-export default SignUp;  
+export default SignUp;

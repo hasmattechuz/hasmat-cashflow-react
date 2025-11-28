@@ -1,14 +1,16 @@
-// src/pages/ResetPassword.tsx (Consolidated)
 import { useState } from "react";
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import axios from 'axios';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { useToast } from '@/hooks/use-toast';
+import { resetPasswordURL } from '@/shared/services/reqUrl.service';
 import forgotPasswordBg from "@/assets/forgot-password-bg.jpg";
 
 // --- Zod Schema ---
@@ -32,10 +34,8 @@ const ResetPassword = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const navigate = useNavigate();
-  const { token } = useParams<{ token: string }>(); 
-  // NOTE: You would typically extract the flow type from the token payload, 
-  // but for front-end routing simplicity, we assume we know the path on success.
-  const flowTypeOnSuccess = 'investor'; // Default or determined from token payload
+  const { toast } = useToast();
+  const { token } = useParams<{ token: string }>(); // Get token from URL
 
   const {
     register,
@@ -49,12 +49,36 @@ const ResetPassword = () => {
     },
   });
 
-  const onSubmit = (data: ResetPasswordFormValues) => {
-    // --- Dynamic API Call Placeholder ---
-    console.log(`Resetting password for token ${token} with data:`, data);
-    
-    // Simulate successful reset
-    navigate(`/reset-success/${flowTypeOnSuccess}`); 
+  const onSubmit = async (data: ResetPasswordFormValues) => {
+    if (!token) {
+      toast({ title: "Error", description: "Missing reset token.", variant: "destructive" });
+      return;
+    }
+
+    try {
+      // API call to reset password endpoint, sending newPassword and token
+      const response = await axios.post(resetPasswordURL(token), {
+        newPassword: data.newPassword,
+      });
+
+      if (response.status === 200) {
+        toast({ title: "Success", description: "Password reset completed." });
+        navigate("/reset-success"); 
+      }
+    } catch (error) {
+      console.error("Reset Password Error:", error);
+      
+      let errorMessage = "The link is invalid or has expired.";
+      if (axios.isAxiosError(error) && error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      }
+
+      toast({ 
+        title: "Reset Failed", 
+        description: errorMessage, 
+        variant: "destructive" 
+      });
+    }
   };
 
   return (
@@ -121,14 +145,14 @@ const ResetPassword = () => {
               {errors.confirmPassword && <p className="text-destructive text-xs mt-1">{errors.confirmPassword.message}</p>}
             </div>
             
-            <Button type="submit" variant="gold" className="w-full h-12" disabled={isSubmitting}>
-              Reset Password
+            <Button type="submit" variant="gold" className="w-full h-12" disabled={isSubmitting || !token}>
+              {isSubmitting ? 'Resetting...' : 'Reset Password'}
             </Button>
           </form>
           
           <div className="mt-6 text-center">
             <Link 
-              to={`/login/${flowTypeOnSuccess}`} // Redirect back to login with flow type
+              to="/login" 
               className="inline-flex items-center text-sm text-white hover:text-gray-200 font-medium"
             >
               <ArrowLeft className="w-4 h-4 mr-1" />

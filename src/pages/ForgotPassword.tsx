@@ -1,14 +1,16 @@
-// src/pages/ForgotPassword.tsx (Consolidated: Handles /forgot-password/investor & /forgot-password/subscriber)
 import { useState } from "react";
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import axios from 'axios';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Mail, CheckCircle } from "lucide-react";
+import { useToast } from '@/hooks/use-toast';
+import { forgotPasswordURL } from '@/shared/services/reqUrl.service';
 import forgotPasswordBg from "@/assets/forgot-password-bg.jpg";
 
 // --- Zod Schema ---
@@ -22,23 +24,39 @@ const ForgotPassword = () => {
   const [submittedEmail, setSubmittedEmail] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const navigate = useNavigate();
-  const { type } = useParams<{ type: string }>(); // READS THE FLOW TYPE
+  const { toast } = useToast();
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    reset,
   } = useForm<EmailFormValues>({
     resolver: zodResolver(emailSchema),
     defaultValues: { email: "" },
   });
 
-  const onSubmit = (data: EmailFormValues) => {
-    // --- Dynamic API Call Placeholder ---
-    console.log(`Sending reset link for ${type} to:`, data.email);
-    
-    setSubmittedEmail(data.email);
-    setIsSubmitted(true);
+  const onSubmit = async (data: EmailFormValues) => {
+    try {
+      const response = await axios.post(forgotPasswordURL(), { email: data.email });
+
+      // Backend returns 200 even on success, preventing email enumeration
+      if (response.status === 200) {
+        setSubmittedEmail(data.email);
+        setIsSubmitted(true);
+      }
+    } catch (error) {
+      console.error("Forgot Password Error:", error);
+      const errorMessage = axios.isAxiosError(error) 
+        ? error.response?.data?.message || "Failed to send reset link. Please check the email address."
+        : "An unexpected error occurred.";
+      
+      toast({
+        title: "Request Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    }
   };
 
   if (isSubmitted) {
@@ -81,11 +99,14 @@ const ForgotPassword = () => {
             
             <div className="text-center space-y-4">
               <p className="text-sm text-gray-200">
-                Didn't receive the email? Check your spam folder or try again.
+                Didn't receive the email? 
               </p>
               <Button 
                 variant="gold-outline" 
-                onClick={() => setIsSubmitted(false)} // Go back to form to try again
+                onClick={() => {
+                  setIsSubmitted(false); // Go back to form
+                  reset(); // Clear form fields
+                }}
                 className="w-full"
                 disabled={isSubmitting}
               >
@@ -95,7 +116,7 @@ const ForgotPassword = () => {
 
             <div className="text-center">
               <Link 
-                to={`/login/${type}`} // Back to dynamic login
+                to="/login" 
                 className="inline-flex items-center text-sm text-white hover:text-gray-200 font-medium"
               >
                 <ArrowLeft className="w-4 h-4 mr-1" />
@@ -144,13 +165,13 @@ const ForgotPassword = () => {
             </div>
             
             <Button type="submit" variant="gold" className="w-full h-12" disabled={isSubmitting}>
-              Send Reset Link
+              {isSubmitting ? 'Sending Link...' : 'Send Reset Link'}
             </Button>
           </form>
           
           <div className="mt-6 text-center">
             <Link 
-              to={`/login/${type}`} 
+              to="/login" 
               className="inline-flex items-center text-sm text-white hover:text-gray-200 font-medium"
             >
               <ArrowLeft className="w-4 h-4 mr-1" />
