@@ -1,85 +1,27 @@
-import { useState } from "react";
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
-import axios from 'axios';
+import { Link } from "react-router-dom";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
-import { useToast } from '@/hooks/use-toast';
-import { resetPasswordURL } from '@/shared/services/reqUrl.service';
+
 import forgotPasswordBg from "@/assets/forgot-password-bg.jpg";
-
-// --- Zod Schema ---
-const resetPasswordSchema = z
-  .object({
-    newPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Must contain an uppercase letter")
-      .regex(/[0-9]/, "Must contain a number"),
-    confirmPassword: z.string().min(1, "Confirm your password"),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
-
-type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+import { useResetPasswordForm } from '@/hooks/useResetPasswordForm';
 
 const ResetPassword = () => {
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  const { token } = useParams<{ token: string }>(); // Get token from URL
-
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<ResetPasswordFormValues>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: {
-      newPassword: "",
-      confirmPassword: "",
-    },
-  });
-
-  const onSubmit = async (data: ResetPasswordFormValues) => {
-    if (!token) {
-      toast({ title: "Error", description: "Missing reset token.", variant: "destructive" });
-      return;
-    }
-
-    try {
-      // API call to reset password endpoint, sending newPassword and token
-      const response = await axios.post(resetPasswordURL(token), {
-        newPassword: data.newPassword,
-      });
-
-      if (response.status === 200) {
-        toast({ title: "Success", description: "Password reset completed." });
-        navigate("/reset-success/guest"); 
-      }
-    } catch (error) {
-      console.error("Reset Password Error:", error);
-      
-      let errorMessage = "The link is invalid or has expired.";
-      if (axios.isAxiosError(error) && error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      }
-
-      toast({ 
-        title: "Reset Failed", 
-        description: errorMessage, 
-        variant: "destructive" 
-      });
-    }
-  };
+    errors,
+    isSubmitting,
+    showNewPassword,
+    setShowNewPassword,
+    showConfirmPassword,
+    setShowConfirmPassword,
+    token,
+    onSubmit,
+  } = useResetPasswordForm();
 
   return (
     <div 

@@ -1,11 +1,11 @@
-// Set the base URL for your mock backend API
-const API_BASE_URL = 'http://localhost:3000/api';
+// Set the base URL for your backend API from environment variables
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
 /**
  * Generates the Sign Up URL (Non-Role-Based).
- * Endpoint: http://localhost:3000/api/auth/register
+ * Endpoint: http://localhost:3000/api/auth/signup
  */
-export const signupURL = () => `${API_BASE_URL}/auth/register`;
+export const signupURL = () => `${API_BASE_URL}/auth/signup`;
 
 /**
  * Generates the Login URL (Non-Role-Based).
@@ -15,9 +15,9 @@ export const loginURL = () => `${API_BASE_URL}/auth/login`;
 
 /**
  * Generates the Forgot Password URL (Non-Role-Based).
- * Endpoint: http://localhost:3000/api/auth/forgot-password
+ * Endpoint: http://localhost:3000/api/auth/forget-password
  */
-export const forgotPasswordURL = () => `${API_BASE_URL}/auth/forgot-password`;
+export const forgotPasswordURL = () => `${API_BASE_URL}/auth/forget-password`;
 
 /**
  * Generates the Reset Password URL with a token.
@@ -43,3 +43,10 @@ export const verifyOTPURL = () => `${API_BASE_URL}/auth/verify-otp`;
  * Endpoint: http://localhost:3000/api/auth/resend-otp
  */
 export const resendOTPURL = () => `${API_BASE_URL}/auth/resend-otp`;
+
+/**
+ * Generates the Email Verification URL with a token.
+ * Example: http://localhost:3000/api/auth/verify-email/sometoken123
+ */
+export const verifyEmailURL = (token: string) =>
+  `${API_BASE_URL}/auth/verify-email/${token}`;

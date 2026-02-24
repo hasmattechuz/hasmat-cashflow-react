@@ -51,8 +51,8 @@ const Login = () => {
   const handleOTPSuccess = (token: string, userDetails: any) => {
     // Clear pending email from localStorage
     localStorage.removeItem('pendingVerificationEmail');
-    // Navigate to dashboard
-    navigate(`/properties/${effectiveType}`);
+    // Navigate to profile page
+    navigate('/profile');
   };
 
   const {
@@ -89,7 +89,7 @@ const Login = () => {
         });
         
         // Navigate to the role-based dashboard page
-        navigate(`/properties/${effectiveType}`); 
+        navigate('/profile'); 
       }
     } catch (error) {
       console.error("Login Error:", error);

@@ -5,8 +5,6 @@ import { CheckCircle, ArrowRight } from "lucide-react";
 import realEstateBg from "@/assets/real-estate-bg.jpg";
 
 const ResetSuccess = () => {
-  const { type } = useParams<{ type?: string }>();
-  const effectiveType = type || "guest";
   return (
     <div 
       className="min-h-screen bg-gold-background flex items-center justify-center p-4 relative"
@@ -38,7 +36,7 @@ const ResetSuccess = () => {
           </div>
           
           <div className="pt-4 max-lg:pt-1 max-md:pt-0">
-            <Link to={`/login/${effectiveType}`}>
+            <Link to="/login">
               <Button variant="gold" className="w-full h-12">
                 Sign In Now
                 <ArrowRight className="w-4 h-4 ml-2" />
